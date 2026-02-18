@@ -6,10 +6,15 @@ const Booking = require('../models/Booking');
 
 dotenv.config();
 
-mongoose.connect(process.env.MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-});
+const connectDB = async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log('MongoDB Connected Successfully');
+  } catch (error) {
+    console.error('MongoDB Connection Error:', error);
+    process.exit(1);
+  }
+};
 
 const users = [
   {
@@ -131,51 +136,55 @@ const products = [
 
 const importData = async () => {
   try {
-    // Clear existing data
+    await connectDB();
+    
+    console.log('Clearing existing data...');
     await User.deleteMany();
     await Product.deleteMany();
     await Booking.deleteMany();
 
-    // Insert users
+    console.log('Creating users...');
     const createdUsers = await User.insertMany(users);
     const adminUser = createdUsers[0];
 
-    // Add owner to products
+    console.log('Creating products...');
     const productsWithOwner = products.map((product) => ({
       ...product,
       owner: adminUser._id,
     }));
 
-    // Insert products
     await Product.insertMany(productsWithOwner);
 
-    console.log('Data Imported Successfully!');
-    console.log('\nDefault Login Credentials:');
+    console.log('\n✅ Data Imported Successfully!');
+    console.log('\n🔐 Default Login Credentials:');
     console.log('---------------------------');
     console.log('Admin:');
-    console.log('Email: admin@rental.com');
-    console.log('Password: admin123');
+    console.log('  Email: admin@rental.com');
+    console.log('  Password: admin123');
     console.log('\nUser:');
-    console.log('Email: john@example.com');
-    console.log('Password: john123');
+    console.log('  Email: john@example.com');
+    console.log('  Password: john123');
+    console.log('---------------------------\n');
     
-    process.exit();
+    process.exit(0);
   } catch (error) {
-    console.error('Error importing data:', error);
+    console.error('❌ Error importing data:', error);
     process.exit(1);
   }
 };
 
 const destroyData = async () => {
   try {
+    await connectDB();
+    
     await User.deleteMany();
     await Product.deleteMany();
     await Booking.deleteMany();
 
-    console.log('Data Destroyed!');
-    process.exit();
+    console.log('✅ Data Destroyed!');
+    process.exit(0);
   } catch (error) {
-    console.error('Error destroying data:', error);
+    console.error('❌ Error destroying data:', error);
     process.exit(1);
   }
 };
